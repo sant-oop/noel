@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Winter Night</title>
+<meta name="claude:search" content="An animated Christmas night card in ASCII art style with a blinking tree, falling snow and gifts. Tap the envelope under the tree to open a greeting letter in Vietnamese.">
+<style>
+:root{color-scheme:dark;--bg:#02040c;--paper:#fff8e6;--ink:#322823;--red:#c8283a;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#stage{position:relative;width:min(100%,150vh)}
+canvas{display:block;width:100%}
+#env{position:absolute;left:50%;top:83%;transform:translateX(-50%);border:0;background:none;cursor:pointer;color:#fff0aa;font:600 14px inherit;white-space:nowrap;animation:bob 2s ease-in-out infinite}
+#env span{display:block;font-size:clamp(34px,7vw,60px);line-height:1;text-shadow:0 0 18px #ffd76a}
+@keyframes bob{50%{margin-top:-7px}}
+#letter{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px}
+#letter.open{display:flex}
+#paper{background:var(--paper);color:var(--ink);max-width:560px;max-height:100%;overflow:auto;border-radius:14px;padding:26px 24px;text-align:center;font-size:19px;line-height:1.6;outline:3px solid var(--red);outline-offset:-10px}
+h1{color:var(--red);font-size:26px;margin:6px 0}
+#close{background:var(--red);color:#fff;border:0;border-radius:20px;padding:8px 22px;margin:6px;cursor:pointer;font-size:15px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" width="996" height="640"></canvas>
+  <button id="env"><span>💌</span>Bấm vào thư nhé</button>
+</div>
+<div id="letter">
+  <div id="paper">
+    <h1>Merry Christmas!</h1>
+    <p>Hôm nay Noel thì boii chúc chuot những ngày cuối năm được an lành, hạnh phúc bên những người chuot quý.</p>
+    <p>Chúc chuot càng ngày càng học giỏi và dễ thương</p>
+    <button id="close">Đóng thư</button>
+  </div>
+</div>
+<script>
+const CW=6,CH=8,COLS=166,ROWS=80,W=996,H=640,CHARS=" .:-=+*o#%@";
+const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const out=document.getElementById('c').getContext('2d');
+const scene=make(W,H),s=scene.getContext('2d');
+const small=make(COLS,ROWS),sm=small.getContext('2d',{willReadFrequently:true});
+const layer=make(W,H),ly=layer.getContext('2d');
+const atlas=make(CW*CHARS.length,CH),a=atlas.getContext('2d');
+a.fillStyle='#fff';a.font='bold 10px Consolas,monospace';a.textAlign='center';a.textBaseline='middle';
+[...CHARS].forEach((ch,i)=>a.fillText(ch,i*CW+CW/2,CH/2));
+
+let seed=7;
+const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const between=(x,y)=>x+rnd()*(y-x);
+const circle=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const poly=(g,p,c)=>{g.fillStyle=c;g.beginPath();p.forEach(q=>g.lineTo(q[0],q[1]));g.fill()};
+const glow=(g,x,y,r,rgb)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${rgb},.9)`);gr.addColorStop(1,`rgba(${rgb},0)`);g.globalCompositeOperation='lighter';circle(g,x,y,r,gr);g.globalCompositeOperation='source-over'};
+
+const bg=make(W,H),b=bg.getContext('2d');
+const sky=b.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#040616');sky.addColorStop(1,'#041c4d');
+b.fillStyle=sky;b.fillRect(0,0,W,H);
+for(const [base,height,col] of [[440,130,'#163069'],[478,95,'#1e468c']])
+  for(let x=0;x<W+20;x+=17){const h=between(height/2,height);
+    for(let i=0;i<4;i++){const top=base-h+i*h/5,half=5+i*4;poly(b,[[x,top],[x-half,top+h/3],[x+half,top+h/3]],col)}}
+b.fillStyle='#1c3e70';b.fillRect(0,470,W,170);
+for(let i=0;i<900;i++){const c=between(70,150)|0;b.fillStyle=`rgb(${c-40},${c},${c+60})`;b.fillRect(between(0,W),between(470,H),between(8,30),4)}
+glow(b,180,45,55,'130,150,180');circle(b,180,45,22,'#d7e4f0');
+glow(b,110,215,100,'150,75,10');circle(b,110,215,55,'#ffa52d');
+for(const [x,y,r] of [[-18,-10,12],[15,18,9],[20,-22,7]])circle(b,110+x,215+y,r,'#e1821e');
+
+const lights=[],balls=[];
+for(let i=0;i<170;i++){const y=between(130,460),x=498+between(-1,1)*(y-95)*.34;
+  if(i<28)balls.push([x,y,['#eb2832','#ffc832','#dce6ff'][i%3]]);
+  else lights.push([x,y,['#ffe678','#ff5a5a','#82c8ff','#fff'][i%4],between(0,6.3),between(2,5)])}
+const sparks=Array.from({length:420},()=>[between(0,6.3),105*Math.sqrt(rnd()),between(0,6.3)]);
+const snow=Array.from({length:420},()=>[between(0,COLS),between(0,ROWS),between(2,10),between(0,6.3)]);
+const gifts=[[150,445,45,85,'#f5be2d','#d7232d'],[196,462,95,75,'#d7232d','#ebebf5'],[280,495,75,48,'#d7232d','#f5be2d'],[610,505,80,55,'#d7232d','#ebebf5'],[710,475,105,80,'#d7232d','#f5be2d'],[818,490,58,62,'#d7232d','#ebebf5']];
+
+function draw(t){
+  s.drawImage(bg,0,0);
+  glow(s,885,260,110,'45,60,90');
+  for(const [an,r,p] of sparks){s.globalAlpha=.55+.45*Math.sin(t*4+p);circle(s,885+r*Math.cos(an+t*.12),260+r*Math.sin(an+t*.12),3,'#bed7ff')}
+  s.globalAlpha=1;glow(s,885,260,30,'200,160,70');
+  s.fillStyle='#6e411e';s.fillRect(480,450,36,45);
+  for(let i=0;i<7;i++){const top=100+i*45,half=40+i*22,p=[[498,top],[498-half,top+95]];
+    for(let k=1;k<10;k++)p.push([498-half+k*half/5,top+95-(k%2?16:0)]);
+    p.push([498+half,top+95]);poly(s,p,`rgb(20,${125+i*9},55)`);
+    s.strokeStyle='#82f08c';s.lineWidth=4;s.beginPath();s.moveTo(...p[1]);s.lineTo(...p[0]);s.lineTo(...p[p.length-1]);s.stroke()}
+  for(const [x,y,c] of balls){circle(s,x,y,8,c);circle(s,x-3,y-3,3,'#fff')}
+  for(const [x,y,c,p,v] of lights)if(Math.sin(t*v+p)>-.3)circle(s,x,y,4,c);
+  glow(s,498,95,38+8*Math.sin(t*3),'200,170,50');
+  poly(s,Array.from({length:10},(_,i)=>{const an=-Math.PI/2+i*Math.PI/5,r=i%2?9:22;return[498+r*Math.cos(an),95+r*Math.sin(an)]}),'#fff078');
+  for(const [x,y,w,h,body,rib] of gifts){s.fillStyle=body;s.fillRect(x,y,w,h);s.fillStyle=rib;s.fillRect(x+w/2-7,y,14,h);s.fillRect(x-4,y,w+8,12);
+    s.strokeStyle=rib;s.lineWidth=5;for(const d of [-13,13]){s.beginPath();s.ellipse(x+w/2+d,y-6,11,7,0,0,7);s.stroke()}}
+
+  sm.drawImage(scene,0,0,COLS,ROWS);
+  const px=sm.getImageData(0,0,COLS,ROWS),d=px.data,idx=new Uint8Array(COLS*ROWS);
+  for(let i=0;i<idx.length;i++){const lum=Math.max(d[i*4],d[i*4+1],d[i*4+2])/255;idx[i]=Math.round(Math.sqrt(lum)*10)}
+  for(const [x,y,v,p] of snow){const cx=Math.floor((x+Math.sin(t+p)*1.5+COLS)%COLS),cy=Math.floor((y+t*v)%ROWS),i=cy*COLS+cx;
+    idx[i]=v>8?10:6;d[i*4]=d[i*4+1]=d[i*4+2]=110+v*12}
+  for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)d[i+k]=d[i+k]*1.35+12;
+  sm.putImageData(px,0,0);
+  ly.globalCompositeOperation='source-over';ly.clearRect(0,0,W,H);
+  for(let i=0;i<idx.length;i++)if(idx[i])ly.drawImage(atlas,idx[i]*CW,0,CW,CH,(i%COLS)*CW,(i/COLS|0)*CH,CW,CH);
+  ly.globalCompositeOperation='source-in';ly.imageSmoothingEnabled=false;ly.drawImage(small,0,0,W,H);
+  out.imageSmoothingEnabled=false;out.fillStyle='#000';out.fillRect(0,0,W,H);
+  out.globalAlpha=.3;out.drawImage(small,0,0,W,H);out.globalAlpha=1;out.drawImage(layer,0,0);
+}
+let last=0;
+(function loop(ms){if(!last||ms-last>40){last=ms;draw((ms||0)/1000)}requestAnimationFrame(loop)})(0);
+
+const letter=document.getElementById('letter');
+document.getElementById('env').onclick=()=>letter.classList.add('open');
+document.getElementById('close').onclick=()=>letter.classList.remove('open');
+</script>
+</body>
+</html>
